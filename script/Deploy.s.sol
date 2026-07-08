@@ -66,7 +66,7 @@ contract Deploy is Script {
 
     // BA Labs doc
     uint256 constant LLTV = 0.915e18; // 91.5%
-    uint256 constant BASE_DISCOUNT_PER_YEAR = 0.10e18; // 10% YTM discount
+    uint256 constant BASE_DISCOUNT_PER_YEAR = 0.1e18; // 10% YTM discount
 
     function run() external {
         vm.startBroadcast();
@@ -89,18 +89,14 @@ contract Deploy is Script {
         // 3. wrap it for Morpho: price() scaled to 1e36 (feed 18 dec, both tokens 18 dec)
         morphoOracle = IMorphoChainlinkOracleV2Factory(MORPHO_CHAINLINK_ORACLE_V2_FACTORY)
             .createMorphoChainlinkOracleV2(
-            address(0), 1, ptOracle, address(0), 18, address(0), 1, address(0), address(0), 18, bytes32(0)
-        );
+                address(0), 1, ptOracle, address(0), 18, address(0), 1, address(0), address(0), 18, bytes32(0)
+            );
         console.log("Morpho oracle:", morphoOracle);
         console.log("Morpho oracle price (1e36):", IMorphoOracle(morphoOracle).price());
 
         // 4. create the PT-sUSDS / USDS market
         params = MarketParams({
-            loanToken: USDS,
-            collateralToken: PT_SUSDS,
-            oracle: morphoOracle,
-            irm: ADAPTIVE_CURVE_IRM,
-            lltv: LLTV
+            loanToken: USDS, collateralToken: PT_SUSDS, oracle: morphoOracle, irm: ADAPTIVE_CURVE_IRM, lltv: LLTV
         });
         IMorpho(MORPHO).createMarket(params);
         console.log("Market created, id:");
