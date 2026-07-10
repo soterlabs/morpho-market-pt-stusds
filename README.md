@@ -5,22 +5,21 @@ borrowing USDS against PT-sUSDS collateral, per the BA Labs risk doc.
 
 ## Run
 
-Deploy is split into three numbered scripts — **one on-chain action each,
-checked in-script immediately after** (`require`s revert the step if the result
-is wrong). Each step writes its deployed address to `deployments/<chainid>.<key>`
-and the next step reads it, so run them in order against the same chain:
+Deploy is split into three numbered scripts — **one on-chain action each, checked
+in-script**. Run them in order via the runner (keystore signer):
 
 ```bash
 RPC=<rpc> ACCOUNT=<cast keystore name> ./run.sh
 ```
 
-or step by step:
+`run.sh` reads each step's **real** deployed address from the mined event and
+threads it into the next step as an env var (`PT_ORACLE`, then `MORPHO_ORACLE`).
+This is deliberate: `forge script`'s dry-run predicts a different `CREATE` address
+than the actual broadcast for the Pendle factory, so the mined event — not the
+script's return value — is the source of truth.
 
-```bash
-forge script script/1_DeployPtOracle.s.sol:DeployPtOracle       --rpc-url <rpc> --account <acct> --broadcast
-forge script script/2_DeployMorphoOracle.s.sol:DeployMorphoOracle --rpc-url <rpc> --account <acct> --broadcast
-forge script script/3_CreateMarket.s.sol:CreateMarket           --rpc-url <rpc> --account <acct> --broadcast
-```
+To run a single step by hand, export the prior step's real address first, e.g.
+`PT_ORACLE=0x… forge script script/2_DeployMorphoOracle.s.sol:DeployMorphoOracle --rpc-url <rpc> --account <acct> --broadcast`.
 
 Full-sequence dry run on a mainnet fork (no key, nothing broadcast):
 
@@ -34,10 +33,12 @@ ETH_RPC_URL=<rpc> forge test -vv
    `PendleSparkLinearDiscountOracleFactory` → deploys a
    [`PendleSparkLinearDiscountOracle`](https://github.com/pendle-finance/pendle-core-v2-public/blob/main/contracts/oracles/internal/PendleSparkLinearDiscountOracle.sol),
    an 18-dec PT-sUSDS/USDS feed (`1 − timeLeft·10%/yr` → 1 USDS at maturity, no
-   TWAP setup). *Check:* PT matches, 18 decimals, price in `(0, 1e18]`.
+   TWAP setup). *Check:* PT matches, 18 decimals, price equals the exact configured
+   linear discount and is `< 1e18`.
    Audit: [WatchPug — SparkLinearDiscountOracle](https://github.com/pendle-finance/pendle-core-v2-public/blob/main/audits/LinearDiscountOracle/WatchPug-SparkLinearDiscountOracle.pdf).
 2. **`2_DeployMorphoOracle`** — wrap it with Morpho's `ChainlinkOracleV2Factory`
-   (both tokens 18 dec → 1e36). *Check:* `price()` in `(0.8e36, 1e36]`.
+   (both tokens 18 dec → 1e36). *Check:* `price() == feed × 1e18` (confirms it wraps
+   step 1's feed) and in `(0.8e36, 1e36]`.
 3. **`3_CreateMarket`** — `createMarket`: loan USDS, collateral PT-sUSDS,
    LLTV 91.5%, AdaptiveCurve IRM. *Check:* market exists on Morpho (`lastUpdate > 0`).
 

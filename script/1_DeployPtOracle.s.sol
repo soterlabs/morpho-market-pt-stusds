@@ -12,7 +12,8 @@ contract DeployPtOracle is Config {
         vm.stopBroadcast();
 
         check(ptOracle);
-        _store("ptOracle", ptOracle);
+        // run.sh reads the real deployed address from the mined OracleCreated event, not this log
+        // (forge's dry-run predicts a different CREATE address than the broadcast for this factory).
         console.log("ptOracle:", ptOracle);
     }
 

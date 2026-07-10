@@ -7,7 +7,7 @@ import {Config, IMorpho, MarketParams} from "./Config.sol";
 /// Step 3: create the PT-sUSDS/USDS Morpho market, then check it exists.
 contract CreateMarket is Config {
     function run() external returns (bytes32 id) {
-        MarketParams memory params = marketParams(_stored("morphoOracle"));
+        MarketParams memory params = marketParams(vm.envAddress("MORPHO_ORACLE"));
         vm.startBroadcast();
         execute(params);
         vm.stopBroadcast();

@@ -68,8 +68,7 @@ interface IMorpho {
         );
 }
 
-/// Shared mainnet addresses, BA Labs risk params, and a tiny address store so
-/// each numbered script can hand its deployed address to the next one.
+/// Shared mainnet addresses and BA Labs risk params for the deploy scripts.
 contract Config is Script {
     // Pendle (mainnet, from pendle-core-v2-public deployments/1-core.json)
     address constant PENDLE_MARKET = 0x9C560eBaF78e596cbcC27411d633a74D628dd7dC; // PT-sUSDS-26NOV2026 market
@@ -91,21 +90,5 @@ contract Config is Script {
             MarketParams({
                 loanToken: USDS, collateralToken: PT_SUSDS, oracle: oracle, irm: ADAPTIVE_CURVE_IRM, lltv: LLTV
             });
-    }
-
-    // deployments/<chainid>.<key> holds one address, written by one script and read by the next
-    function _store(string memory key, address a) internal {
-        vm.createDir("deployments", true); // idempotent; step 1 may run before run.sh's mkdir
-        vm.writeFile(_path(key), vm.toString(a));
-    }
-
-    function _stored(string memory key) internal view returns (address) {
-        string memory p = _path(key);
-        require(vm.exists(p), string.concat("missing '", key, "' - run the prior step on this chain first"));
-        return vm.parseAddress(vm.readFile(p));
-    }
-
-    function _path(string memory key) private view returns (string memory) {
-        return string.concat("deployments/", vm.toString(block.chainid), ".", key);
     }
 }

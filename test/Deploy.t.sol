@@ -2,21 +2,10 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {Config, IMorpho, MarketParams} from "../script/Config.sol";
+import {IMorpho, MarketParams} from "../script/Config.sol";
 import {DeployPtOracle} from "../script/1_DeployPtOracle.s.sol";
 import {DeployMorphoOracle} from "../script/2_DeployMorphoOracle.s.sol";
 import {CreateMarket} from "../script/3_CreateMarket.s.sol";
-
-// Exposes the internal address store so the file round-trip has real coverage.
-contract StoreHarness is Config {
-    function store(string memory k, address a) external {
-        _store(k, a);
-    }
-
-    function stored(string memory k) external view returns (address) {
-        return _stored(k);
-    }
-}
 
 contract DeployTest is Test {
     address constant USDS = 0xdC035D45d973E3EC169d2276DDab16f1e407384F;
@@ -50,19 +39,5 @@ contract DeployTest is Test {
         assertEq(params.oracle, morphoOracle);
         assertEq(params.irm, ADAPTIVE_CURVE_IRM);
         assertEq(params.lltv, 0.915e18);
-    }
-
-    // The file store run.sh relies on to hand addresses between steps.
-    function test_addressStore_roundTrip() public {
-        StoreHarness h = new StoreHarness();
-        address a = address(0x1234567890123456789012345678901234567890);
-        h.store("ptOracle", a);
-        assertEq(h.stored("ptOracle"), a);
-    }
-
-    function test_addressStore_missingKeyReverts() public {
-        StoreHarness h = new StoreHarness();
-        vm.expectRevert(bytes("missing 'nope' - run the prior step on this chain first"));
-        h.stored("nope");
     }
 }

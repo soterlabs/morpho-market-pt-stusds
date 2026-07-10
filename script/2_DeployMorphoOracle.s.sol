@@ -7,13 +7,12 @@ import {Config, IMorphoChainlinkOracleV2Factory, IMorphoOracle, IAggregatorV3} f
 /// Step 2: wrap the PT oracle in a MorphoChainlinkOracleV2 (1e36 price), then check it.
 contract DeployMorphoOracle is Config {
     function run() external returns (address morphoOracle) {
-        address ptOracle = _stored("ptOracle");
+        address ptOracle = vm.envAddress("PT_ORACLE"); // real address from step 1, threaded by run.sh
         vm.startBroadcast();
         morphoOracle = execute(ptOracle);
         vm.stopBroadcast();
 
         check(ptOracle, morphoOracle);
-        _store("morphoOracle", morphoOracle);
         console.log("morphoOracle:", morphoOracle);
     }
 
