@@ -5,29 +5,41 @@ borrowing USDS against PT-sUSDS collateral, per the BA Labs risk doc.
 
 ## Run
 
-```bash
-# fork test (no key needed) — proves the sequence runs against live mainnet state
-ETH_RPC_URL=<rpc> forge test -vv
+Deploy is split into three numbered scripts — **one on-chain action each,
+checked in-script immediately after** (`require`s revert the step if the result
+is wrong). Each step writes its deployed address to `deployments/<chainid>.<key>`
+and the next step reads it, so run them in order against the same chain:
 
-# real deploy
-forge script script/Deploy.s.sol --rpc-url <rpc> --broadcast --account <acct>
+```bash
+RPC=<rpc> ACCOUNT=<cast keystore name> ./run.sh
 ```
 
-> The addresses printed by the fork test (oracle/market) are **simulated** —
-> nothing is broadcast. Real addresses only exist after `forge script --broadcast`.
+or step by step:
 
-## What it does (script/Deploy.s.sol)
+```bash
+forge script script/1_DeployPtOracle.s.sol:DeployPtOracle       --rpc-url <rpc> --account <acct> --broadcast
+forge script script/2_DeployMorphoOracle.s.sol:DeployMorphoOracle --rpc-url <rpc> --account <acct> --broadcast
+forge script script/3_CreateMarket.s.sol:CreateMarket           --rpc-url <rpc> --account <acct> --broadcast
+```
 
-1. `readTokens()` on the Pendle market, assert PT == PT-sUSDS.
-2. `createWithMarket(market, 0.10e18)` on Pendle's
+Full-sequence dry run on a mainnet fork (no key, nothing broadcast):
+
+```bash
+ETH_RPC_URL=<rpc> forge test -vv
+```
+
+## Steps
+
+1. **`1_DeployPtOracle`** — `createWithMarket(market, 0.10e18)` on Pendle's
    `PendleSparkLinearDiscountOracleFactory` → deploys a
    [`PendleSparkLinearDiscountOracle`](https://github.com/pendle-finance/pendle-core-v2-public/blob/main/contracts/oracles/internal/PendleSparkLinearDiscountOracle.sol),
-   an 18-dec PT-sUSDS/USDS feed. Price is purely time-based
-   (`1 − timeLeft·10%/yr`), reaching 1 USDS at maturity — no TWAP buffer /
-   cardinality setup needed.
+   an 18-dec PT-sUSDS/USDS feed (`1 − timeLeft·10%/yr` → 1 USDS at maturity, no
+   TWAP setup). *Check:* PT matches, 18 decimals, price in `(0, 1e18]`.
    Audit: [WatchPug — SparkLinearDiscountOracle](https://github.com/pendle-finance/pendle-core-v2-public/blob/main/audits/LinearDiscountOracle/WatchPug-SparkLinearDiscountOracle.pdf).
-3. Wrap it with Morpho's `ChainlinkOracleV2Factory` (both tokens 18 dec → 1e36).
-4. `createMarket`: loan USDS, collateral PT-sUSDS, LLTV 91.5%, AdaptiveCurve IRM.
+2. **`2_DeployMorphoOracle`** — wrap it with Morpho's `ChainlinkOracleV2Factory`
+   (both tokens 18 dec → 1e36). *Check:* `price()` in `(0.8e36, 1e36]`.
+3. **`3_CreateMarket`** — `createMarket`: loan USDS, collateral PT-sUSDS,
+   LLTV 91.5%, AdaptiveCurve IRM. *Check:* market exists on Morpho (`lastUpdate > 0`).
 
 ## Parameters (BA Labs doc)
 
@@ -41,9 +53,9 @@ forge script script/Deploy.s.sol --rpc-url <rpc> --broadcast --account <acct>
 
 ## Factory-only deployment
 
-The script deploys **no contracts directly** — there is no `new` in
-`script/Deploy.s.sol`. Every contract it creates comes from an audited,
-canonical mainnet factory; the script only makes external calls:
+The scripts deploy **no contracts directly** — there is no `new` in any of them.
+Every contract they create comes from an audited, canonical mainnet factory;
+the scripts only make external calls:
 
 | Call | Factory | Deploys |
 |------|---------|---------|
