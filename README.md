@@ -42,6 +42,27 @@ ETH_RPC_URL=<rpc> forge test -vv
 3. **`3_CreateMarket`** — `createMarket`: loan USDS, collateral PT-sUSDS,
    LLTV 91.5%, AdaptiveCurve IRM. *Check:* market exists on Morpho (`lastUpdate > 0`).
 
+## Deployed (Ethereum mainnet)
+
+Deployed by `0xd6166e98c40115e1639a69373d1869507c7F1344`, verified on-chain.
+
+| What | Address / value |
+|------|-----------------|
+| PT-sUSDS linear-discount oracle | [`0xd1264C014A912DA0415A03dF8580bb63AdD0E0a4`](https://etherscan.io/address/0xd1264C014A912DA0415A03dF8580bb63AdD0E0a4) |
+| Morpho oracle (`MorphoChainlinkOracleV2`) | [`0xda5901EF31ecAFa6561B2e56B4997FAdd3dB4646`](https://etherscan.io/address/0xda5901EF31ecAFa6561B2e56B4997FAdd3dB4646) |
+| Morpho market id | `0x9a8dab6de1059e6dc66c34b358764b70effb289e514e237f3161ffb09eaaf24f` |
+
+Deploy transactions:
+
+| Step | Tx |
+|------|----|
+| 1 — PT oracle | [`0x6ff4d78d…684b96`](https://etherscan.io/tx/0x6ff4d78d52d9d4c3085c4fe77f4f260b5c1a46fb60c6cfb9c0338c045b684b96) |
+| 2 — Morpho oracle | [`0x7a14d7e5…67c33d8`](https://etherscan.io/tx/0x7a14d7e51ebaa2ffdbc811a0a8c0b526ee4e9c90c692c4574a5d81db967c33d8) |
+| 3 — create market | [`0x4f6242cc…cda0d9`](https://etherscan.io/tx/0x4f6242cc53006657f405d6dca5d066dcce085012843f5311e6ca6b9519cda0d9) |
+
+Reproduce these from `broadcast/<script>/1/run-latest.json` (the created-oracle
+addresses come from each tx's factory event, not `additionalContracts`).
+
 ## Parameters (BA Labs doc)
 
 | Param                | Value            |
